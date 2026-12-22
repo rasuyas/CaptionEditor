@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="6.0" ExtensionBundleId="com.captioneditor.test" ExtensionBundleVersion="0.1.0" ExtensionBundleName="Caption Editor Test" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.rasu.captioneditor.test" ExtensionBundleVersion="0.1.0" ExtensionBundleName="Caption Editor Test" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.captioneditor.test.main" Version="0.1.0"/>
+    <Extension Id="com.rasu.captioneditor.test.panel" Version="0.1.0"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
-      <Host Name="PPRO" Version="[14.0,99.9]"/>
+      <Host Name="PPRO" Version="[15.0,99.9]"/>
     </HostList>
     <LocaleList>
       <Locale Code="All"/>
@@ -15,7 +15,7 @@
     </RequiredRuntimeList>
   </ExecutionEnvironment>
   <DispatchInfoList>
-    <Extension Id="com.captioneditor.test.main">
+    <Extension Id="com.rasu.captioneditor.test.panel">
       <DispatchInfo>
         <Resources>
           <MainPath>./index.html</MainPath>

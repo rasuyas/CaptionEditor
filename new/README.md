@@ -1,5 +1,7 @@
 # Caption Editor TEST panel (feasibility check, CEP)
 
+Requires Premiere Pro 15.0 or later.
+
 Checks whether a panel can edit MOGRT text clips on ONE chosen video track. Nothing here is the final editor.
 
 ## Install (Windows)

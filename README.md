@@ -1,5 +1,7 @@
 # Caption Editor (Premiere Pro CEP panel, plain JS)
 
+Requires Premiere Pro 15.0 or later.
+
 ## Install (Windows, once)
 1. Double-click `install.bat` (sets PlayerDebugMode for unsigned panels and links `extension/` into %APPDATA%\Adobe\CEP\extensions).
 2. Fully quit and reopen Premiere -> Window > Extensions > Caption Editor.
