@@ -1,30 +1,39 @@
-# Caption Editor (Premiere Pro CEP panel, plain JS)
+# Caption Editor
 
-Requires Premiere Pro 15.0 or later.
+A Premiere Pro panel for editing `.srt` captions: split, merge, find and replace, then send them to the timeline.
 
-## Install (Windows, once)
-1. Double-click `install.bat` (sets PlayerDebugMode for unsigned panels and links `extension/` into %APPDATA%\Adobe\CEP\extensions).
-2. Fully quit and reopen Premiere -> Window > Extensions > Caption Editor.
-Edits to files in `extension/` are live: close and reopen the panel to reload (no build step).
-If the panel doesn't appear: check `HKCU\Software\Adobe\CSXS.12\PlayerDebugMode` is a String (REG_SZ) = 1.
+Requires Premiere Pro 15.0 or later. The installer is for Windows only.
+
+## Install
+
+1. Double-click `install.bat`. Keep this folder where it is: Premiere loads the panel from here.
+2. Quit and reopen Premiere.
+3. Open **Window > Extensions > Caption Editor**.
 
 ## Use
-Load .srt -> edit (Enter splits, Backspace/Delete merges, Find & Replace, Undo) -> Send to timeline (or Export .srt).
 
-Edits are kept in the panel and restored when it reopens. Each send saves a `captions-<number>.srt` next to the project file; keep it, the project points to it.
+1. Click **Load .srt**.
+2. Edit the captions:
+   - **Enter** splits at the cursor. **Shift+Enter** adds a line break.
+   - **Backspace** at the start or **Delete** at the end merges with the caption next to it.
+   - **Ctrl+Z** undoes.
+3. Click **Send to timeline** or **Export .srt**.
 
-## Files
-- `extension/js/captionEngine.js` split/merge/find-replace/SRT (pure, tested)
-- `extension/js/cepBridge.js` disk + Premiere calls from the panel
-- `extension/jsx/host.jsx` ExtendScript that runs inside Premiere
-- `extension/js/main.js`, `extension/index.html` panel UI
-- Tests: `npm install`, `npm test` (engine only)
+Your edits are saved in the panel and come back when you reopen it.
 
-A test panel for editing MOGRT text clips used to be in `new/`. Its results were never written down; the code is in git at commit `5ceee84`.
+## Good to know
 
-## Host limits (Premiere 26.x, checked Dec 2026)
-- ExtendScript can ADD a caption track from an imported .srt (`createCaptionTrack`) but cannot read, edit or delete caption items. So no live sync: every "Send to timeline" adds a new caption track.
-- One report (26.5.2, Windows) says `createCaptionTrack` rejected every argument shape. host.jsx tries two shapes; if both fail it leaves the .srt in the Project panel and says so.
-- No supported way to set text on Graphics clips from scripting, so the "Video Track (Graphics Text)" mode is not built.
-- Adobe plans to remove CEP only from app versions released from Dec 2029.
-- Not verified inside Premiere: everything in `cepBridge.js` / `host.jsx` (createCaptionTrack, setPlayerPosition, cep.fs dialogs).
+- Each send adds a new caption track. Premiere doesn't let panels change or delete one, so delete the old track yourself.
+- Each send saves a `captions-<number>.srt` next to your project file. Keep it: the project uses it.
+- If Premiere refuses to create the track, drag the `.srt` from the Project panel onto the sequence.
+
+## Tests
+
+```
+npm install
+npm test
+```
+
+## License
+
+[MIT](LICENSE)
