@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; padding: 8px; font-size: 12px; color: #ddd; background: #232323; font-family: sans-serif; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .bar input[type=text] { flex: 1; min-width: 90px; }
+  .note { font-size: 11px; opacity: .75; margin: 4px 0 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-start; padding: 4px; margin-bottom: 4px; border: 1px solid rgba(128,128,128,.35); border-radius: 4px; }
+  .row.hit { border-color: #e8b923; }
+  .num { width: 22px; text-align: right; opacity: .7; padding-top: 4px; }
+  textarea { flex: 1; min-width: 120px; }
+  .time { width: 100%; font-size: 10px; opacity: .6; padding-left: 26px; }
+  #status { min-height: 16px; margin-top: 6px; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <button id="load">Load .srt</button>
+    <button id="export">Export .srt</button>
+    <button id="send">Send to timeline</button>
+    <button id="undo">Undo</button>
+  </div>
+  <div class="bar">
+    <label><input type="checkbox" id="sync"> Sync playhead</label>
+    <label><input type="checkbox" id="half"> 50/50 split</label>
+  </div>
+  <div class="bar">
+    <input type="text" id="findQ" placeholder="Find">
+    <input type="text" id="replQ" placeholder="Replace">
+  </div>
+  <div class="bar">
+    <label><input type="checkbox" id="case"> Case</label>
+    <label><input type="checkbox" id="word"> Whole word</label>
+    <button id="prev">Prev</button><button id="next">Next</button>
+    <button id="replace">Replace</button><button id="replaceAll">Replace all</button>
+  </div>
+  <div class="note">Premiere scripting can add a caption track but can't read, edit or delete one. So: Load .srt, edit, then Send to timeline. Each send adds a NEW caption track; delete the old one yourself.</div>
+  <div id="list"></div>
+  <div id="status"></div>
+  <script src="js/captionEngine.js"></script>
+  <script src="js/cepBridge.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
