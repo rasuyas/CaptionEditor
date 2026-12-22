@@ -35,6 +35,13 @@ function insertSrt(path) {
   return "PARTIAL:This Premiere build refused to create the track. The .srt is in the Project panel; drag it onto the sequence.";
 }
 
+// Middle of the current frame, so a caption that starts between two frames still matches after seekTo.
+function playheadSec() {
+  var seq = app.project.activeSequence;
+  if (!seq) return "ERR:No sequence.";
+  return String((Number(seq.getPlayerPosition().ticks) + Number(seq.timebase) / 2) / 254016000000);
+}
+
 function seekTo(sec) {
   var seq = app.project.activeSequence;
   if (!seq) return "ERR:No sequence.";

@@ -42,5 +42,10 @@
     await ev(`seekTo(${Number(sec)})`);
   }
 
-  window.cepBridge = { openSrt, saveSrt, sendToTimeline, seek };
+  // NaN when no sequence is open.
+  async function playhead() {
+    return parseFloat(await ev("playheadSec()"));
+  }
+
+  window.cepBridge = { openSrt, saveSrt, sendToTimeline, seek, playhead };
 })();

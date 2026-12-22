@@ -73,9 +73,11 @@
   #list:empty::before { content: "Load an .srt to start editing."; display: block; padding: 18px 14px; text-align: center; font-size: 10.5px; color: var(--dim); }
   #list .row { display: grid; grid-template-columns: 22px 1fr auto; grid-gap: 3px 5px; align-items: start; padding: 5px 4px; border: 1px solid transparent; border-radius: 9px; }
   #list .row.hit { border-color: var(--blue); background: var(--blue-soft); }
+  #list .row[aria-current] { border-color: var(--ok); }
   #list .num { grid-area: 1 / 1; text-align: right; padding-top: 6px; font: 9.5px/1 Consolas, "SF Mono", monospace; color: var(--dim); }
   #list textarea { grid-area: 1 / 2 / 2 / 3; background: var(--card); }
   #list .time { grid-area: 2 / 2; padding-left: 8px; font: 9.5px/1 Consolas, "SF Mono", monospace; color: var(--dim); align-self: center; }
+  #list .row[aria-current] .num, #list .row[aria-current] .time { color: var(--ok-text); }
   #list button { grid-column: 3; width: 22px; height: 22px; padding: 0; border: 1px solid var(--line-hi); border-radius: 50%; background: #313131; color: #e4e4e4; cursor: pointer; }
   #list button:active { transform: scale(0.92); }
   #list button:nth-of-type(1) { grid-row: 1; }

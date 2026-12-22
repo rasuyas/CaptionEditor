@@ -81,6 +81,9 @@ function replaceAll(caps, q, repl, o = {}) {
   return { captions, count };
 }
 
+// Index of the caption on screen at a time, or -1 in a gap.
+const captionAt = (caps, sec) => caps.findIndex((c) => c.startSec <= sec && sec < c.endSec);
+
 const p = (n, w = 2) => String(n).padStart(w, "0");
 function fmtTime(sec) {
   const t = Math.max(0, Math.round(sec * 1000));
@@ -104,7 +107,7 @@ function parseSrt(src) {
 
 const api = {
   splitCaption, mergeWithNext, mergeWithPrev, deleteCaption,
-  findMatches, matchAfter, replaceMatch, replaceAll, fmtTime, toSrt, parseSrt,
+  findMatches, matchAfter, replaceMatch, replaceAll, captionAt, fmtTime, toSrt, parseSrt,
 };
 // Node (tests) vs. plain browser page (CEP panel, Node not enabled)
 if (typeof module !== "undefined") module.exports = api;

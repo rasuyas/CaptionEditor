@@ -2,12 +2,17 @@ import { describe, it, expect } from "vitest";
 import engine from "../extension/js/captionEngine.js";
 const {
   splitCaption, mergeWithNext, mergeWithPrev, deleteCaption,
-  findMatches, matchAfter, replaceAll, replaceMatch, toSrt, parseSrt, fmtTime,
+  findMatches, matchAfter, replaceAll, replaceMatch, captionAt, toSrt, parseSrt, fmtTime,
 } = engine;
 
 const cap = (id, text, startSec, endSec) => ({ id, text, startSec, endSec });
 const A = "cara paling gampang buat";
 const B = "dapetin mobil tercepat di GTA";
+
+it("captionAt finds the caption under the playhead", () => {
+  const caps = [cap("1", A, 1, 2), cap("2", B, 2, 5), cap("3", "tail", 6, 7)];
+  expect([0, 1, 2, 5.5, 6.9, 7, NaN].map((s) => captionAt(caps, s))).toEqual([-1, 0, 1, -1, 2, -1, -1]);
+});
 
 describe("split on Enter", () => {
   it("splits proportionally by characters at the cursor", () => {

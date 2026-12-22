@@ -1,9 +1,9 @@
 (function () {
 const {
   splitCaption, mergeWithNext, mergeWithPrev, deleteCaption,
-  findMatches, matchAfter, replaceAll, replaceMatch, toSrt, parseSrt, fmtTime,
+  findMatches, matchAfter, replaceAll, replaceMatch, captionAt, toSrt, parseSrt, fmtTime,
 } = window.captionEngine;
-const { openSrt, saveSrt, sendToTimeline, seek } = window.cepBridge;
+const { openSrt, saveSrt, sendToTimeline, seek, playhead } = window.cepBridge;
 
 const $ = (id) => document.getElementById(id);
 const list = $("list"), status = $("status");
@@ -18,6 +18,7 @@ let history = [];
 let matches = [];
 let matchIdx = -1;
 let lastTyped = 0;
+let playSec = NaN;
 
 const say = (m) => (status.textContent = m);
 // row: the caption that undo should put the cursor back into. Resetting lastTyped keeps later typing in its own undo step.
@@ -38,6 +39,26 @@ function refreshMatches() {
   const hit = new Set(matches.map((m) => m.cap));
   list.querySelectorAll(".row").forEach((row, i) => row.classList.toggle("hit", hit.has(i)));
   say(findQ.value ? `${matches.length} match${matches.length === 1 ? "" : "es"}` : "");
+}
+
+function markPlaying() {
+  const old = list.querySelector("[aria-current]");
+  const row = list.children[captionAt(caps, playSec)];
+  if (row === old) return;
+  if (old) old.removeAttribute("aria-current");
+  if (!row) return;
+  row.setAttribute("aria-current", "true");
+  // Don't scroll away from a caption that is being edited.
+  if (document.hasFocus() && list.contains(document.activeElement)) return;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  row.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+}
+
+// Premiere has no playhead event for panels, so poll. Waits for each answer, so calls never pile up.
+async function followPlayhead() {
+  playSec = await playhead();
+  markPlaying();
+  setTimeout(followPlayhead, 200);
 }
 
 function goTo(step) {
@@ -109,6 +130,7 @@ function render(focus) {
     ta.setSelectionRange(focus.caret, focus.caret);
   }
   refreshMatches();
+  markPlaying();
   save();
 }
 
@@ -178,4 +200,5 @@ $("replaceAll").addEventListener("click", () => {
 try { caps = JSON.parse(localStorage.getItem(SAVE_KEY)) || []; } catch (e) { fail(e); }
 render();
 if (caps.length) say(`Restored ${caps.length} captions from last time.`);
+followPlayhead().catch(fail);
 })();

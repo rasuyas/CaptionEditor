@@ -17,6 +17,7 @@ Requires Premiere Pro 15.0 or later. The installer is for Windows only.
    - **Enter** splits at the cursor. **Shift+Enter** adds a line break.
    - **Backspace** at the start or **Delete** at the end merges with the caption next to it.
    - **Ctrl+Z** undoes.
+   - The caption under the playhead is outlined in green, and the list scrolls to follow it.
 3. Click **Send to timeline** or **Export .srt**.
 
 Your edits are saved in the panel and come back when you reopen it.
