@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import engine from "../extension/js/captionEngine.js";
 const {
   splitCaption, mergeWithNext, mergeWithPrev, deleteCaption,
-  findMatches, replaceAll, replaceMatch, toSrt, parseSrt, fmtTime,
+  findMatches, matchAfter, replaceAll, replaceMatch, toSrt, parseSrt, fmtTime,
 } = engine;
 
 const cap = (id, text, startSec, endSec) => ({ id, text, startSec, endSec });
@@ -52,6 +52,9 @@ describe("merge", () => {
     expect(mergeWithNext(caps, 2)).toBeNull();
     expect(mergeWithPrev(caps, 0)).toBeNull();
   });
+  it("keeps the later end time when captions overlap", () => {
+    expect(mergeWithNext([cap("1", "a", 0, 5), cap("2", "b", 1, 2)], 0).captions[0].endSec).toBe(5);
+  });
   it("does not leave a double space when one side is empty", () => {
     expect(mergeWithNext([cap("1", "", 0, 1), cap("2", "x", 1, 2)], 0).captions[0].text).toBe("x");
   });
@@ -85,7 +88,29 @@ describe("find & replace", () => {
   });
 });
 
+describe("stepping after a replace", () => {
+  it("skips the inserted text, then wraps", () => {
+    let caps = [cap("1", "GTA GTA", 0, 1), cap("2", "GTA", 1, 2)];
+    let m = findMatches(caps, "GTA")[0];
+    for (let n = 0; n < 3; n++) {
+      caps = replaceMatch(caps, m, "GTA V");
+      const matches = findMatches(caps, "GTA");
+      m = matches[matchAfter(matches, m.cap, m.start + 5)];
+    }
+    expect(caps.map((c) => c.text)).toEqual(["GTA V GTA V", "GTA V"]);
+    expect([m.cap, m.start]).toEqual([0, 0]);
+  });
+});
+
 describe("srt", () => {
+  it("separates captions when the blank line contains spaces", () => {
+    const src = "1\n00:00:00,000 --> 00:00:01,000\nhello\n \n2\n00:00:01,000 --> 00:00:02,000\nworld\n";
+    expect(parseSrt(src).map((c) => c.text)).toEqual(["hello", "world"]);
+  });
+  it("keeps all text when a caption contains blank lines", () => {
+    const caps = [cap("1", "\ntop\n\nbottom", 0, 1), cap("2", "", 1, 2), cap("3", "next", 2, 3)];
+    expect(parseSrt(toSrt(caps)).map((c) => c.text)).toEqual(["top\nbottom", "", "next"]);
+  });
   it("formats timestamps and rounds ms", () => {
     expect(fmtTime(3661.5)).toBe("01:01:01,500");
     expect(fmtTime(1.9996)).toBe("00:00:02,000");

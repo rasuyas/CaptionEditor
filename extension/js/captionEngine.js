@@ -36,7 +36,7 @@ function mergeWithNext(caps, i) {
   const left = a.text.trim();
   const text = [left, b.text.trim()].filter(Boolean).join(" ");
   return {
-    captions: [...caps.slice(0, i), { ...a, text, endSec: b.endSec }, ...caps.slice(i + 2)],
+    captions: [...caps.slice(0, i), { ...a, text, endSec: Math.max(a.endSec, b.endSec) }, ...caps.slice(i + 2)],
     focus: i,
     caret: left.length,
   };
@@ -69,6 +69,10 @@ function replaceMatch(caps, m, repl) {
   return caps.map((c, k) => (k === m.cap ? { ...c, text: c.text.slice(0, m.start) + repl + c.text.slice(m.end) } : c));
 }
 
+// Index of the first match at or after a position, wrapping to 0. Used to step past text that was just inserted.
+const matchAfter = (matches, cap, pos) =>
+  Math.max(0, matches.findIndex((m) => m.cap > cap || (m.cap === cap && m.start >= pos)));
+
 function replaceAll(caps, q, repl, o = {}) {
   if (!q) return { captions: caps, count: 0 };
   const r = re(q, o);
@@ -83,13 +87,14 @@ function fmtTime(sec) {
   return `${p(Math.floor(t / 3600000))}:${p(Math.floor(t / 60000) % 60)}:${p(Math.floor(t / 1000) % 60)},${p(t % 1000, 3)}`;
 }
 
+// A blank line ends a caption in .srt, so blank lines inside the text are dropped.
 const toSrt = (caps) =>
-  caps.map((c, i) => `${i + 1}\n${fmtTime(c.startSec)} --> ${fmtTime(c.endSec)}\n${c.text}\n`).join("\n");
+  caps.map((c, i) => `${i + 1}\n${fmtTime(c.startSec)} --> ${fmtTime(c.endSec)}\n${c.text.trim().replace(/\n\s*\n/g, "\n")}\n`).join("\n");
 
 function parseSrt(src) {
   const t = (m, o) =>
     +m[o] * 3600 + +m[o + 1] * 60 + +m[o + 2] + Number(m[o + 3].padEnd(3, "0").slice(0, 3)) / 1000;
-  return src.replace(/^\uFEFF/, "").replace(/\r/g, "").split(/\n{2,}/).flatMap((block) => {
+  return src.replace(/^\uFEFF/, "").replace(/\r/g, "").split(/\n\s*\n/).flatMap((block) => {
     const lines = block.trim().split("\n");
     const k = lines.findIndex((l) => l.includes("-->"));
     const m = k < 0 ? null : lines[k].match(/(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)/);
@@ -99,7 +104,7 @@ function parseSrt(src) {
 
 const api = {
   splitCaption, mergeWithNext, mergeWithPrev, deleteCaption,
-  findMatches, replaceMatch, replaceAll, fmtTime, toSrt, parseSrt,
+  findMatches, matchAfter, replaceMatch, replaceAll, fmtTime, toSrt, parseSrt,
 };
 // Node (tests) vs. plain browser page (CEP panel, Node not enabled)
 if (typeof module !== "undefined") module.exports = api;

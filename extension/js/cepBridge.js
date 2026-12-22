@@ -21,13 +21,17 @@
     return true;
   }
 
-  // Writes a temp .srt, imports it, and asks Premiere to create a caption track from it.
+  // Writes an .srt next to the project (or in temp if that fails), imports it, and asks Premiere to create a caption track from it.
   async function sendToTimeline(text) {
-    const dir = await ev("Folder.temp.fsName");
-    if (!dir || dir === "EvalScript error.") throw new Error("Could not reach Premiere (reload the panel).");
-    const path = dir + (dir.indexOf("\\") >= 0 ? "\\" : "/") + `captions-${Date.now()}.srt`;
-    const w = fsx().writeFile(path, text, UTF8());
-    if (w.err) throw new Error(`Could not write the temp file (code ${w.err}).`);
+    let path, w;
+    for (const folder of ["srtFolder()", "Folder.temp.fsName"]) {
+      const dir = await ev(folder);
+      if (!dir || dir === "EvalScript error.") throw new Error("Could not reach Premiere (reload the panel).");
+      path = dir + (dir.indexOf("\\") >= 0 ? "\\" : "/") + `captions-${Date.now()}.srt`;
+      w = fsx().writeFile(path, text, UTF8());
+      if (!w.err) break;
+    }
+    if (w.err) throw new Error(`Could not write the .srt (code ${w.err}).`);
     const r = await ev(`insertSrt(${JSON.stringify(path)})`);
     if (r.startsWith("ERR:")) throw new Error(r.slice(4));
     if (r === "EvalScript error.") throw new Error("Premiere script error (reload the panel).");

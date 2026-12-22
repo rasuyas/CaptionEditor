@@ -1,7 +1,7 @@
 (function () {
 const {
   splitCaption, mergeWithNext, mergeWithPrev, deleteCaption,
-  findMatches, replaceAll, replaceMatch, toSrt, parseSrt, fmtTime,
+  findMatches, matchAfter, replaceAll, replaceMatch, toSrt, parseSrt, fmtTime,
 } = window.captionEngine;
 const { openSrt, saveSrt, sendToTimeline, seek } = window.cepBridge;
 
@@ -11,6 +11,8 @@ const findQ = $("findQ"), replQ = $("replQ");
 const caseCb = $("case"), wordCb = $("word");
 const syncCb = $("sync"), halfCb = $("half");
 
+const SAVE_KEY = "com.rasu.captioneditor.caps";
+
 let caps = [];
 let history = [];
 let matches = [];
@@ -18,19 +20,21 @@ let matchIdx = -1;
 let lastTyped = 0;
 
 const say = (m) => (status.textContent = m);
-const snapshot = () => { history.push(caps); if (history.length > 100) history.shift(); };
-const fail = (e) => say(`Error: ${e?.message ?? e}`);
+// row: the caption that undo should put the cursor back into. Resetting lastTyped keeps later typing in its own undo step.
+const snapshot = (row = -1) => { history.push({ caps, row }); if (history.length > 100) history.shift(); lastTyped = 0; };
+const fail = (e) => say(`Error: ${(e && e.message) || e}`); // no ?. or ??: Premiere 15.0-15.3 runs Chromium 74
+const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(caps)); } catch (e) { fail(e); } };
 
-function apply(r) {
+function apply(r, row) {
   if (!r) return;
-  snapshot();
+  snapshot(row);
   caps = r.captions;
   render({ i: r.focus, caret: r.caret });
 }
 
 function refreshMatches() {
   matches = findMatches(caps, findQ.value, { caseSensitive: caseCb.checked, wholeWord: wordCb.checked });
-  matchIdx = matches.length ? Math.min(Math.max(matchIdx, 0), matches.length - 1) : -1;
+  matchIdx = Math.min(matchIdx, matches.length - 1); // -1: not on a match yet
   const hit = new Set(matches.map((m) => m.cap));
   list.querySelectorAll(".row").forEach((row, i) => row.classList.toggle("hit", hit.has(i)));
   say(findQ.value ? `${matches.length} match${matches.length === 1 ? "" : "es"}` : "");
@@ -39,6 +43,7 @@ function refreshMatches() {
 function goTo(step) {
   refreshMatches();
   if (!matches.length) return;
+  if (matchIdx < 0 && step < 0) matchIdx = 0; // first Prev goes to the last match
   matchIdx = (matchIdx + step + matches.length) % matches.length;
   const m = matches[matchIdx];
   const ta = list.querySelectorAll("textarea")[m.cap] ;
@@ -70,10 +75,11 @@ function render(focus) {
 
     ta.addEventListener("focus", () => { if (syncCb.checked) seek(c.startSec).catch(fail); });
     ta.addEventListener("input", () => {
-      if (Date.now() - lastTyped > 800) snapshot(); // one undo step per burst of typing
+      if (Date.now() - lastTyped > 800) snapshot(i); // one undo step per burst of typing
       lastTyped = Date.now();
       caps = caps.map((x, k) => (k === i ? { ...x, text: ta.value } : x));
       refreshMatches();
+      save();
     });
     ta.addEventListener("keydown", (e) => {
       const at = ta.selectionStart, collapsed = at === ta.selectionEnd;
@@ -85,14 +91,14 @@ function render(focus) {
         doSplit(i, at);
       } else if (e.key === "Delete" && collapsed && at === ta.value.length) {
         const r = mergeWithNext(caps, i);
-        if (r) { e.preventDefault(); apply(r); }
+        if (r) { e.preventDefault(); apply(r, i); }
       } else if (e.key === "Backspace" && collapsed && at === 0) {
         const r = mergeWithPrev(caps, i);
-        if (r) { e.preventDefault(); apply(r); }
+        if (r) { e.preventDefault(); apply(r, i); }
       }
     });
     plus.addEventListener("click", () => doSplit(i, ta.selectionStart));
-    del.addEventListener("click", () => caps.length && apply(deleteCaption(caps, i)));
+    del.addEventListener("click", () => caps.length && apply(deleteCaption(caps, i), i));
 
     row.append(num, ta, time, plus, del);
     list.append(row);
@@ -103,29 +109,35 @@ function render(focus) {
     ta.setSelectionRange(focus.caret, focus.caret);
   }
   refreshMatches();
+  save();
 }
 
 function doSplit(i, at) {
   const r = splitCaption(caps, i, at, { mode: halfCb.checked ? "half" : "proportional" });
-  if (r) apply(r);
+  if (r) apply(r, i);
   else say("Put the cursor inside the text to split.");
 }
 
 function undo() {
   const prev = history.pop();
   if (!prev) return say("Nothing to undo.");
-  caps = prev;
-  render();
+  // Keep the cursor in a caption, or the next Ctrl+Z goes to Premiere instead of this panel.
+  const current = [...list.querySelectorAll("textarea")].indexOf(document.activeElement);
+  caps = prev.caps;
+  lastTyped = 0;
+  const i = Math.min(prev.row < 0 ? current : prev.row, caps.length - 1);
+  render(i < 0 ? undefined : { i, caret: caps[i].text.length });
 }
 
 function replaceCurrent() {
   refreshMatches();
-  if (matchIdx < 0) return;
-  snapshot();
-  caps = replaceMatch(caps, matches[matchIdx], replQ.value);
-  matchIdx -= 1; // next goTo(+1) lands on the match that slid into this spot
+  if (!matches.length) return;
+  const m = matches[Math.max(matchIdx, 0)];
+  snapshot(m.cap);
+  caps = replaceMatch(caps, m, replQ.value);
   render();
-  goTo(1);
+  matchIdx = matchAfter(matches, m.cap, m.start + replQ.value.length);
+  goTo(0);
 }
 
 $("load").addEventListener("click", async () => {
@@ -142,9 +154,12 @@ $("export").addEventListener("click", async () => {
   try { say((await saveSrt(toSrt(caps))) ? "Saved .srt." : "Export cancelled."); } catch (e) { fail(e); }
 });
 $("send").addEventListener("click", async () => {
+  if (!caps.length) return say("Nothing to send. Load an .srt first.");
+  $("send").disabled = true; // a second click would add a second track
   try {
     say(await sendToTimeline(toSrt(caps)));
   } catch (e) { fail(e); }
+  $("send").disabled = false;
 });
 $("undo").addEventListener("click", undo);
 $("next").addEventListener("click", () => goTo(1));
@@ -160,5 +175,7 @@ $("replaceAll").addEventListener("click", () => {
 });
 [findQ, caseCb, wordCb].forEach((el) => el.addEventListener("input", () => { matchIdx = -1; refreshMatches(); }));
 
+try { caps = JSON.parse(localStorage.getItem(SAVE_KEY)) || []; } catch (e) { fail(e); }
 render();
+if (caps.length) say(`Restored ${caps.length} captions from last time.`);
 })();

@@ -1,6 +1,13 @@
 // ExtendScript (ES3: var + function only). Return plain strings: "OK:...", "PARTIAL:...", "ERR:...".
 // Host limit: scripting can ADD a caption track from an .srt but cannot read, edit or delete one.
 
+// The project keeps pointing at the imported .srt, so it goes next to the project file. Temp only if there is no such folder.
+function srtFolder() {
+  var p = String(app.project.path || "").replace(/^\\\\\?\\/, ""); // Windows paths can start with \\?\
+  var dir = p ? File(p).parent : null;
+  return (dir && dir.exists ? dir : Folder.temp).fsName;
+}
+
 function insertSrt(path) {
   var seq = app.project.activeSequence;
   if (!seq) return "ERR:Open a sequence first.";
