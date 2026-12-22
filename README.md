@@ -23,6 +23,7 @@ The installer turns on Adobe's `PlayerDebugMode`, because this panel is not sign
    - **Ctrl+Z** (**Cmd+Z** on macOS) undoes.
    - The caption under the playhead is outlined in green, and the list scrolls to follow it.
 3. Click **Send to timeline** or **Export .srt**.
+4. **Clear** empties the list. **Undo** brings it back until you close the panel.
 
 Your edits are saved in the panel and come back when you reopen it.
 

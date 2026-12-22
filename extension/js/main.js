@@ -172,6 +172,13 @@ $("load").addEventListener("click", async () => {
     say(`Loaded ${caps.length} captions.`);
   } catch (e) { fail(e); }
 });
+$("clear").addEventListener("click", () => {
+  if (!caps.length) return say("Nothing to clear.");
+  snapshot();
+  caps = [];
+  render();
+  say("Cleared. Undo brings the captions back.");
+});
 $("export").addEventListener("click", async () => {
   try { say((await saveSrt(toSrt(caps))) ? "Saved .srt." : "Export cancelled."); } catch (e) { fail(e); }
 });
